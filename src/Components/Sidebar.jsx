@@ -45,6 +45,8 @@ const Sidebar = ({ isCollapsed, isMobile, onToggle }) => {
       name: "Users",
       dropdown: [
         { name: "User List", path: "/users" },
+        // ✅ NEW: Company Addresses under Users
+        { name: "Company Addresses", path: "/comaddress" },
       ],
     },
     {
@@ -79,7 +81,7 @@ const Sidebar = ({ isCollapsed, isMobile, onToggle }) => {
       ],
     },
 
-    // ✅ NEW DOCUMENTS SECTION (Stickers jaisa)
+    // ✅ NEW DOCUMENTS SECTION
     {
       icon: <i className="ri-file-list-3-line text-xl"></i>,
       name: "Custom Documents",
@@ -88,8 +90,7 @@ const Sidebar = ({ isCollapsed, isMobile, onToggle }) => {
       ],
     },
 
-
-    // ✅ NEW LETTERHEADS SECTION  ← ADD THIS
+    // ✅ NEW LETTERHEADS SECTION
     {
       icon: <i className="ri-file-paper-2-line text-xl"></i>,
       name: "Letterheads",
@@ -102,7 +103,6 @@ const Sidebar = ({ isCollapsed, isMobile, onToggle }) => {
       name: "Envelopes",
       dropdown: [{ name: "Manage Envelopes", path: "/envelopes" }],
     },
-
 
     // ✅ BROCHURES SECTION
     {

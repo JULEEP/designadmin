@@ -112,6 +112,8 @@ import BrochuresAdmin from "./Pages/BrochuresAdmin.js";
 import RegistersAdmin from "./Pages/RegistersAdmin.js";
 import BookletsAdmin from "./Pages/BookletsAdmin.js";
 import PrintedFilesAdmin from "./Pages/PrintedFilesAdmin.js";
+import CompanyAddressPage from "./Pages/CompanyAddressList.js";
+
 
 function App() {
   return (
@@ -235,6 +237,7 @@ function App() {
               <Route path="/registers" element={<RegistersAdmin />} />
               <Route path="/booklets" element={<BookletsAdmin />} />
               <Route path="/printedfiles" element={<PrintedFilesAdmin />} />
+              <Route path="/comaddress" element={<CompanyAddressPage />} />
 
 
 

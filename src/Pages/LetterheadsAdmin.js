@@ -6,6 +6,7 @@ import {
   FaStar, FaBox, FaPlusCircle, FaMinusCircle,
 } from "react-icons/fa";
 import axios from "axios";
+import LetterheadTemplateEditor from "./LetterheadTemplateEditor";
 
 const API_BASE = "https://designback.onrender.com";
 const API_PREFIX = "/api/admin";
@@ -50,6 +51,16 @@ export default function LetterheadsAdmin() {
   const [newImagePreviews, setNewImagePreviews] = useState([]);
   const [replaceImages, setReplaceImages] = useState(false);
 
+  // ✅ Design template (canva editor layers) — DB me `designTemplate` me save hota hai
+  const [designTemplate, setDesignTemplate] = useState(null);
+  const [showTemplateEditor, setShowTemplateEditor] = useState(false);
+  // template ke background ke liye main image (jo single page par pehli dikhti hai)
+  const templateBgUrl = (() => {
+    if (newImagePreviews.length > 0 && (replaceImages || existingImages.length === 0)) return newImagePreviews[0];
+    if (existingImages.length > 0) return getImageUrl(existingImages[0]);
+    return newImagePreviews[0] || "";
+  })();
+
   /* ================= FETCH ================= */
   const fetchLetterheads = async () => {
     setLoading(true);
@@ -85,6 +96,7 @@ export default function LetterheadsAdmin() {
         additionalInfo: Object.entries(lh.additionalInfo || {}).map(([key, value]) => ({ key, value })),
       });
       setExistingImages(lh.images || []);
+      setDesignTemplate(lh.designTemplate && lh.designTemplate.layers?.length ? lh.designTemplate : null);
     } else {
       setIsEditing(false);
       setSelectedLh(null);
@@ -96,6 +108,7 @@ export default function LetterheadsAdmin() {
         features: "", additionalInfo: [],
       });
       setExistingImages([]);
+      setDesignTemplate(null);
     }
     setNewImageFiles([]);
     setNewImagePreviews([]);
@@ -158,6 +171,9 @@ export default function LetterheadsAdmin() {
       if (key?.trim()) addInfoObj[key.trim()] = value || "";
     });
     data.append("additionalInfo", JSON.stringify(addInfoObj));
+
+    // ✅ design template (text layers, colors, fonts) — JSON string; khali ho to "null"
+    data.append("designTemplate", JSON.stringify(designTemplate || null));
 
     newImageFiles.forEach((f) => data.append("images", f));
     if (isEditing && replaceImages) data.append("replaceImages", "true");
@@ -417,6 +433,27 @@ export default function LetterheadsAdmin() {
                 )}
               </div>
 
+              <h4 className="text-sm font-bold text-purple-700 mb-2 flex items-center gap-2"><FaEdit /> Design Template (Canva Editor)</h4>
+              <div className="mb-5 bg-purple-50/60 border border-purple-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                <p className="text-xs text-gray-600">
+                  {designTemplate?.layers?.length
+                    ? <><strong className="text-purple-700">{designTemplate.layers.length} text layer{designTemplate.layers.length > 1 ? "s" : ""}</strong> saved — customer "Design Service" par click karega to yahi design editor me khulega.</>
+                    : "Image par text kahan likhna hai, font, size, color sab yahan set karo. Customer ko ye design editor me editable milega."}
+                </p>
+                <button
+                  type="button"
+                  disabled={!templateBgUrl}
+                  onClick={() => setShowTemplateEditor(true)}
+                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold whitespace-nowrap"
+                  title={templateBgUrl ? "" : "Pehle image upload karo"}
+                >
+                  {designTemplate?.layers?.length ? "Edit Design" : "Design Template"}
+                </button>
+                {designTemplate && (
+                  <button type="button" onClick={() => setDesignTemplate(null)} className="px-3 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-semibold whitespace-nowrap">Remove</button>
+                )}
+              </div>
+
               <div className="flex gap-2 mt-6 pt-3 border-t">
                 <button type="button" onClick={() => setShowFormModal(false)} className="flex-1 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium">Cancel</button>
                 <button type="submit" disabled={submitLoading} className="flex-1 px-3 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg flex items-center justify-center gap-2 text-sm font-medium disabled:opacity-70">
@@ -427,6 +464,16 @@ export default function LetterheadsAdmin() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* ======= DESIGN TEMPLATE EDITOR ======= */}
+      {showTemplateEditor && templateBgUrl && (
+        <LetterheadTemplateEditor
+          imageUrl={templateBgUrl}
+          initial={designTemplate}
+          onClose={() => setShowTemplateEditor(false)}
+          onSave={(tpl) => { setDesignTemplate(tpl); setShowTemplateEditor(false); }}
+        />
       )}
 
       {/* ======= VIEW MODAL ======= */}

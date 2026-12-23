@@ -6,6 +6,7 @@ import {
   FaStar, FaBox, FaPlusCircle, FaMinusCircle,
 } from "react-icons/fa";
 import axios from "axios";
+import LetterheadTemplateEditor from "./LetterheadTemplateEditor";
 
 const API_BASE = "https://designback.onrender.com";
 const API_PREFIX = "/api/admin";
@@ -24,6 +25,18 @@ const InfoRow = ({ label, value }) => (
     </span>
   </div>
 );
+
+// ✅ Design template ke layers ka summary (text / image / shapes)
+const summarizeTemplate = (tpl) => {
+  const layers = tpl?.layers || [];
+  const out = { total: layers.length, text: 0, image: 0, shape: 0 };
+  layers.forEach((l) => {
+    if (!l.type || l.type === "text") out.text += 1;
+    else if (l.type === "image") out.image += 1;
+    else out.shape += 1;
+  });
+  return out;
+};
 
 export default function EnvelopesAdmin() {
   const [envelopes, setEnvelopes] = useState([]);
@@ -49,6 +62,16 @@ export default function EnvelopesAdmin() {
   const [newImageFiles, setNewImageFiles] = useState([]);
   const [newImagePreviews, setNewImagePreviews] = useState([]);
   const [replaceImages, setReplaceImages] = useState(false);
+
+  // ✅ Design template (canva editor layers) — DB me `designTemplate` me save hota hai
+  const [designTemplate, setDesignTemplate] = useState(null);
+  const [showTemplateEditor, setShowTemplateEditor] = useState(false);
+  // template ke background ke liye main image (jo single page par pehli dikhti hai)
+  const templateBgUrl = (() => {
+    if (newImagePreviews.length > 0 && (replaceImages || existingImages.length === 0)) return newImagePreviews[0];
+    if (existingImages.length > 0) return getImageUrl(existingImages[0]);
+    return newImagePreviews[0] || "";
+  })();
 
   const fetchEnvelopes = async () => {
     setLoading(true);
@@ -83,6 +106,7 @@ export default function EnvelopesAdmin() {
         additionalInfo: Object.entries(env.additionalInfo || {}).map(([key, value]) => ({ key, value })),
       });
       setExistingImages(env.images || []);
+      setDesignTemplate(env.designTemplate && env.designTemplate.layers?.length ? env.designTemplate : null);
     } else {
       setIsEditing(false);
       setSelectedEnv(null);
@@ -94,6 +118,7 @@ export default function EnvelopesAdmin() {
         features: "", additionalInfo: [],
       });
       setExistingImages([]);
+      setDesignTemplate(null);
     }
     setNewImageFiles([]);
     setNewImagePreviews([]);
@@ -155,6 +180,9 @@ export default function EnvelopesAdmin() {
       if (key?.trim()) addInfoObj[key.trim()] = value || "";
     });
     data.append("additionalInfo", JSON.stringify(addInfoObj));
+
+    // ✅ design template (text / image / shapes + effects) — JSON string; khali ho to "null"
+    data.append("designTemplate", JSON.stringify(designTemplate || null));
 
     newImageFiles.forEach((f) => data.append("images", f));
     if (isEditing && replaceImages) data.append("replaceImages", "true");
@@ -264,6 +292,11 @@ export default function EnvelopesAdmin() {
                   <td className="p-3">
                     <p className="font-medium text-gray-800 text-sm">{env.name}</p>
                     <p className="text-[11px] text-gray-500">/{env.slug}</p>
+                    {env.designTemplate?.layers?.length > 0 && (
+                      <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[9px] font-semibold">
+                        🎨 Design template • {env.designTemplate.layers.length} layers
+                      </span>
+                    )}
                   </td>
                   <td className="p-3">
                     <span className="font-bold text-green-600 text-sm flex items-center gap-1"><FaRupeeSign size={12} /> {env.price}</span>
@@ -435,6 +468,39 @@ export default function EnvelopesAdmin() {
                 )}
               </div>
 
+              {/* Design Template */}
+              <h4 className="text-sm font-bold text-purple-700 mb-2 mt-5 flex items-center gap-2"><FaEdit /> Design Template (Canva Editor)</h4>
+              <div className="mb-5 bg-purple-50/60 border border-purple-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                <div className="text-xs text-gray-600">
+                  {designTemplate?.layers?.length ? (() => {
+                    const sm = summarizeTemplate(designTemplate);
+                    return (
+                      <>
+                        <strong className="text-purple-700">{sm.total} layer{sm.total > 1 ? "s" : ""}</strong> saved
+                        <span className="text-gray-500"> ({sm.text} text, {sm.image} image, {sm.shape} shape)</span> — customer "Design Service" par click karega to yahi design editor me khulega.
+                      </>
+                    );
+                  })() : (
+                    <>
+                      Image par text, logo/photo, shapes, stickers, effects (shadow, outline, gradient, blur, filters, animation) sab yahan set karo.
+                      Customer ko ye design editor me editable milega.
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={!templateBgUrl}
+                  onClick={() => setShowTemplateEditor(true)}
+                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold whitespace-nowrap"
+                  title={templateBgUrl ? "" : "Pehle image upload karo"}
+                >
+                  {designTemplate?.layers?.length ? "Edit Design" : "Design Template"}
+                </button>
+                {designTemplate && (
+                  <button type="button" onClick={() => setDesignTemplate(null)} className="px-3 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-semibold whitespace-nowrap">Remove</button>
+                )}
+              </div>
+
               {/* Form Actions */}
               <div className="flex justify-end gap-3 pt-4 border-t mt-6">
                 <button 
@@ -456,6 +522,16 @@ export default function EnvelopesAdmin() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* DESIGN TEMPLATE EDITOR */}
+      {showTemplateEditor && templateBgUrl && (
+        <LetterheadTemplateEditor
+          imageUrl={templateBgUrl}
+          initial={designTemplate}
+          onClose={() => setShowTemplateEditor(false)}
+          onSave={(tpl) => { setDesignTemplate(tpl); setShowTemplateEditor(false); }}
+        />
       )}
 
       {/* VIEW MODAL */}
@@ -508,6 +584,7 @@ export default function EnvelopesAdmin() {
                       <p><span className="font-medium">Unit:</span> {selectedEnv.unit}</p>
                       <p><span className="font-medium">Delivery:</span> {selectedEnv.deliveryTime}</p>
                       <p><span className="font-medium">Category:</span> {selectedEnv.category}</p>
+                      <p><span className="font-medium">Design Template:</span> {selectedEnv.designTemplate?.layers?.length ? `${selectedEnv.designTemplate.layers.length} layers` : "None"}</p>
                     </div>
                   </div>
 
